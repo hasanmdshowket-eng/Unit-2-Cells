@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Cell Science App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&family=Tinos:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tinos', serif; /* Default to English font */
+        }
+        .font-thai {
+            font-family: 'Sarabun', sans-serif;
+        }
+        .slide-content {
+            min-height: 450px;
+        }
+        .simulation-canvas {
+            border: 2px solid #4A5568;
+            background-color: #E2E8F0;
+        }
+        .btn {
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .nav-btn {
+            width: 100px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 10px;
+        }
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app-container" class="container mx-auto p-4 max-w-5xl">
+
+        <!-- Header -->
+        <header id="app-header" class="bg-blue-800 text-white p-4 rounded-lg shadow-lg text-center mb-4">
+            <h1 class="text-2xl md:text-3xl font-bold" data-en="Unit 2: Cells - The Basis of Life" data-th="หน่วยที่ 2: เซลล์ - พื้นฐานของสิ่งมีชีวิต">Unit 2: Cells - The Basis of Life</h1>
+            <p class="text-sm md:text-base" data-en="SMBP, CHS, Phitsanulok, Thailand, 65000" data-th="โรงเรียนสาธิตมหาวิทยาลัยราชภัฏพิบูลสงคราม, จังหวัดพิษณุโลก, 65000">SMBP, CHS, Phitsanulok, Thailand, 65000</p>
+            <p class="text-sm md:text-base" data-en="Teacher: MD Showket Hasan" data-th="ครู: เอ็มดี โชเกียรติ ฮาซัน">Teacher: MD Showket Hasan</p>
+            <p class="text-sm md:text-base" data-en="Final, Term 1, 2025" data-th="ปลายภาคเรียนที่ 1 ปีการศึกษา 2568">Final, Term 1, 2025</p>
+        </header>
+
+        <!-- Student Info -->
+        <div id="student-info" class="bg-white p-4 rounded-lg shadow-md mb-4 flex flex-wrap gap-4 items-center justify-between">
+            <div class="flex-grow">
+                <label for="studentName" class="font-bold" data-en="Student Name:" data-th="ชื่อนักเรียน:">Student Name:</label>
+                <input type="text" id="studentName" class="border p-2 rounded w-full" placeholder="Enter your name">
+            </div>
+            <div class="flex-grow">
+                <label for="studentNumber" class="font-bold" data-en="Number:" data-th="เลขที่:">Number:</label>
+                <input type="number" id="studentNumber" class="border p-2 rounded w-full" placeholder="Your number">
+            </div>
+            <div class="flex-grow">
+                <label for="studentGrade" class="font-bold" data-en="Grade:" data-th="ชั้น:">Grade:</label>
+                <input type="text" id="studentGrade" class="border p-2 rounded w-full" placeholder="Your grade">
+            </div>
+            <div class="flex items-center">
+                <label for="language-toggle" class="mr-2 font-bold" data-en="Language:" data-th="ภาษา:">Language:</label>
+                <select id="language-toggle" class="border p-2 rounded">
+                    <option value="en">English</option>
+                    <option value="th">ไทย</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <main id="main-content" class="bg-white p-6 rounded-lg shadow-md">
+            <!-- Content will be dynamically inserted here -->
+        </main>
+
+        <!-- Navigation -->
+        <nav id="navigation" class="flex justify-between items-center mt-4">
+            <button id="prev-btn" class="btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg nav-btn" data-en="Back" data-th="ย้อนกลับ">Back</button>
+            <span id="page-indicator" class="font-bold text-lg"></span>
+            <button id="next-btn" class="btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg nav-btn" data-en="Next" data-th="ถัดไป">Next</button>
+        </nav>
+
+        <!-- Report Modal -->
+        <div id="reportModal" class="modal">
+            <div class="modal-content">
+                <span class="close-btn" id="closeModal">&times;</span>
+                <h2 class="text-2xl font-bold mb-4" data-en="Grading Report" data-th="รายงานผลการประเมิน">Grading Report</h2>
+                <div id="reportContent"></div>
+                <div class="mt-6 flex justify-end gap-4">
+                    <button id="downloadWord" class="btn bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg" data-en="Download Word" data-th="ดาวน์โหลด Word">Download Word</button>
+                    <button id="downloadSheet" class="btn bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg" data-en="Download Sheet" data-th="ดาวน์โหลด Sheet">Download Sheet</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA ---
+        const content = {
+            // ... (All content data will be placed here)
+        };
+
+        // --- APPLICATION STATE ---
+        let currentSectionIndex = 0;
+        let currentSlideIndex = 0; // For presentation
+        let language = 'en';
+        const userAnswers = {
+            quiz: {},
+            short: {}
+        };
+        let quizScore = 0;
+
+        // --- DOM ELEMENTS ---
+        const mainContent = document.getElementById('main-content');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const pageIndicator = document.getElementById('page-indicator');
+        const languageToggle = document.getElementById('language-toggle');
+        const reportModal = document.getElementById('reportModal');
+        const closeModal = document.getElementById('closeModal');
+        const downloadWordBtn = document.getElementById('downloadWord');
+        const downloadSheetBtn = document.getElementById('downloadSheet');
+
+        // --- CONTENT DATA (Populated) ---
+        content.sections = [
+            { type: 'presentation', title: { en: 'Presentation', th: 'การนำเสนอ' } },
+            { type: 'simulation', title: { en: 'Simulation', th: 'การจำลอง' } },
+            { type: 'quiz', title: { en: 'Pop Quiz', th: 'แบบทดสอบ' } },
+            { type: 'short_answer', title: { en: 'Short Answer', th: 'คำถามอัตนัย' } },
+            { type: 'reflection', title: { en: 'Reflection', th: 'การสะท้อนผล' } },
+            { type: 'report', title: { en: 'Grading Report', th: 'รายงานผล' } }
+        ];
+
+        content.presentation = [
+            // Slide 1
+            {
+                heading: { en: "Welcome Explorers!", th: "ยินดีต้อนรับนักสำรวจ!" },
+                subheading: { en: "Unit 2: The World of Cells 🔬", th: "หน่วยที่ 2: โลกของเซลล์ 🔬" },
+                points: [
+                    { en: "Today, we dive into the amazing world of cells.", th: "วันนี้เราจะดำดิ่งสู่โลกอันน่าทึ่งของเซลล์" },
+                    { en: "We'll focus on the cell's 'gatekeeper': the cell membrane.", th: "เราจะเน้นไปที่ 'ผู้รักษาประตู' ของเซลล์ นั่นคือเยื่อหุ้มเซลล์" },
+                    { en: "Get ready for an exciting journey of discovery!", th: "เตรียมตัวให้พร้อมสำหรับการเดินทางแห่งการค้นพบอันน่าตื่นเต้น!" }
+                ],
+                diagram: "🌟🗺️🚀"
+            },
+            // Slide 2
+            {
+                heading: { en: "The Cell's Border", th: "ขอบเขตของเซลล์" },
+                subheading: { en: "What is a Cell Membrane?", th: "เยื่อหุ้มเซลล์คืออะไร?" },
+                points: [
+                    { en: "It's a thin layer that surrounds the entire cell.", th: "เป็นชั้นบางๆ ที่ล้อมรอบเซลล์ทั้งหมด" },
+                    { en: "It separates the cell's inside from the outside environment.", th: "มันแยกส่วนภายในของเซลล์ออกจากสิ่งแวดล้อมภายนอก" },
+                    { en: "Think of it as the cell's skin or a protective bubble.", th: "ลองนึกภาพว่าเป็นผิวหนังของเซลล์หรือฟองสบู่ป้องกัน" }
+                ],
+                diagram: "🛡️🚪"
+            },
+            // Slide 3
+            {
+                heading: { en: "A Moving Masterpiece", th: "ผลงานชิ้นเอกที่เคลื่อนไหว" },
+                subheading: { en: "The Fluid Mosaic Model", th: "แบบจำลองฟลูอิดโมเสก" },
+                points: [
+                    { en: "'Fluid' because its parts can move and drift around.", th: "'ฟลูอิด' เพราะส่วนประกอบต่างๆ สามารถเคลื่อนที่และลอยไปมาได้" },
+                    { en: "'Mosaic' because it's made of many different pieces (lipids, proteins).", th: "'โมเสก' เพราะประกอบด้วยชิ้นส่วนต่างๆ มากมาย (ลิพิด, โปรตีน)" },
+                    { en: "It's a dynamic and flexible structure, not a rigid wall.", th: "เป็นโครงสร้างที่มีไดนามิกและยืดหยุ่น ไม่ใช่กำแพงแข็ง" }
+                ],
+                diagram: "🎨🖼️💃"
+            },
+            // Slide 4
+            {
+                heading: { en: "The Main Building Block", th: "ส่วนประกอบหลัก" },
+                subheading: { en: "Phospholipid Bilayer", th: "ฟอสโฟลิพิดไบเลเยอร์" },
+                points: [
+                    { en: "The membrane is a double layer (bi-layer) of phospholipids.", th: "เยื่อหุ้มเซลล์เป็นชั้นสองชั้น (bi-layer) ของฟอสโฟลิพิด" },
+                    { en: "Has a hydrophilic (water-loving) head.", th: "มีส่วนหัวที่ชอบน้ำ (ไฮโดรฟิลิก)" },
+                    { en: "Has two hydrophobic (water-fearing) tails.", th: "มีส่วนหางที่ไม่ชอบน้ำ (ไฮโดรโฟบิก) สองหาง" }
+                ],
+                diagram: "💧❤️\n<br>\n💧😨"
+            },
+            // Slide 5
+            {
+                heading: { en: "The 'Mosaic' Pieces", th: "ชิ้นส่วน 'โมเสก'" },
+                subheading: { en: "Proteins & Carbohydrates", th: "โปรตีนและคาร์โบไฮเดรต" },
+                points: [
+                    { en: "Proteins are embedded in the membrane.", th: "โปรตีนฝังตัวอยู่ในเยื่อหุ้มเซลล์" },
+                    { en: "They act as channels, pumps, or receptors.", th: "ทำหน้าที่เป็นช่องทาง ปั๊ม หรือตัวรับ" },
+                    { en: "Carbohydrates on the surface help cells identify each other.", th: "คาร์โบไฮเดรตบนพื้นผิวช่วยให้เซลล์จดจำกันได้" }
+                ],
+                diagram: "🧩🤝"
+            },
+            // Slide 6
+            {
+                heading: { en: "The Picky Gatekeeper", th: "ผู้รักษาประตูที่เลือกสรร" },
+                subheading: { en: "Semi-Permeable Property", th: "คุณสมบัติเยื่อเลือกผ่าน" },
+                points: [
+                    { en: "Also called 'selectively permeable'.", th: "เรียกอีกอย่างว่า 'เยื่อเลือกผ่าน'" },
+                    { en: "Allows some small substances to pass through freely (like O₂, H₂O).", th: "ยอมให้สารขนาดเล็กบางชนิดผ่านได้อย่างอิสระ (เช่น O₂, H₂O)" },
+                    { en: "Blocks other larger or charged substances (like sugar, salt ions).", th: "บล็อกสารขนาดใหญ่หรือมีประจุอื่นๆ (เช่น น้ำตาล, ไอออนของเกลือ)" }
+                ],
+                diagram: "✅➡️💧\n<br>\n❌➡️🧂"
+            },
+            // Slide 7
+            {
+                heading: { en: "How Things Get Across", th: "สิ่งต่างๆ ข้ามผ่านได้อย่างไร" },
+                subheading: { en: "Types of Transport", th: "ประเภทของการขนส่ง" },
+                points: [
+                    { en: "Passive Transport: No energy needed!", th: "การขนส่งแบบพาสซีฟ: ไม่ต้องใช้พลังงาน!" },
+                    { en: "Active Transport: Requires energy (ATP) from the cell.", th: "การขนส่งแบบแอคทีฟ: ต้องใช้พลังงาน (ATP) จากเซลล์" },
+                    { en: "Today, we focus on the 'easy' way: Passive Transport.", th: "วันนี้เราจะเน้นไปที่วิธี 'ง่ายๆ' คือ การขนส่งแบบพาสซีฟ" }
+                ],
+                diagram: "🚶‍♂️💨\n<br>\n🏃‍♀️⚡️"
+            },
+            // Slide 8
+            {
+                heading: { en: "Spreading Out", th: "การกระจายตัว" },
+                subheading: { en: "Passive Transport: Diffusion", th: "การขนส่งแบบพาสซีฟ: การแพร่" },
+                points: [
+                    { en: "Movement of any substance.", th: "การเคลื่อนที่ของสารใดๆ" },
+                    { en: "Goes from HIGH concentration to LOW concentration.", th: "เคลื่อนที่จากความเข้มข้นสูงไปสู่ความเข้มข้นต่ำ" },
+                    { en: "Like perfume spreading in a room or sugar dissolving in tea.", th: "เหมือนน้ำหอมที่กระจายในห้องหรือน้ำตาลที่ละลายในชา" }
+                ],
+                diagram: "🍿💨➡️👃"
+            },
+            // Slide 9
+            {
+                heading: { en: "Making it Faster", th: "ทำให้เร็วขึ้น" },
+                subheading: { en: "Factors Affecting Diffusion", th: "ปัจจัยที่มีผลต่อการแพร่" },
+                points: [
+                    { en: "Bigger concentration difference = faster.", th: "ความแตกต่างของความเข้มข้นมากขึ้น = เร็วขึ้น" },
+                    { en: "Higher temperature = faster.", th: "อุณหภูมิสูงขึ้น = เร็วขึ้น" },
+                    { en: "Smaller particle size = faster.", th: "ขนาดอนุภาคเล็กกว่า = เร็วขึ้น" }
+                ],
+                diagram: "⚖️🔥🔬"
+            },
+            // Slide 10
+            {
+                heading: { en: "Diffusion for Life", th: "การแพร่เพื่อชีวิต" },
+                subheading: { en: "Examples in Organisms", th: "ตัวอย่างในสิ่งมีชีวิต" },
+                points: [
+                    { en: "Breathing: Oxygen diffuses from lungs to blood.", th: "การหายใจ: ออกซิเจนแพร่จากปอดสู่เลือด" },
+                    { en: "Waste: Carbon dioxide diffuses from blood to lungs.", th: "ของเสีย: คาร์บอนไดออกไซด์แพร่จากเลือดสู่ปอด" },
+                    { en: "Photosynthesis: CO₂ diffuses into plant leaves.", th: "การสังเคราะห์ด้วยแสง: CO₂ แพร่เข้าสู่ใบพืช" }
+                ],
+                diagram: "🌬️❤️🌱"
+            },
+            // Slide 11
+            {
+                heading: { en: "Water on the Move", th: "การเคลื่อนที่ของน้ำ" },
+                subheading: { en: "Passive Transport: Osmosis", th: "การขนส่งแบบพาสซีฟ: ออสโมซิส" },
+                points: [
+                    { en: "A special type of diffusion.", th: "การแพร่ชนิดพิเศษ" },
+                    { en: "It is ONLY the movement of WATER.", th: "เป็นการเคลื่อนที่ของน้ำเท่านั้น" },
+                    { en: "Water moves across a semi-permeable membrane.", th: "น้ำเคลื่อนที่ผ่านเยื่อเลือกผ่าน" }
+                ],
+                diagram: "💧➡️🚪➡️💧"
+            },
+            // Slide 12
+            {
+                heading: { en: "Mix it Up!", th: "ผสมกัน!" },
+                subheading: { en: "Understanding Solutions", th: "ทำความเข้าใจสารละลาย" },
+                points: [
+                    { en: "Solute: The substance that is dissolved (e.g., salt).", th: "ตัวถูกละลาย: สารที่ถูกละลาย (เช่น เกลือ)" },
+                    { en: "Solvent: The substance that does the dissolving (e.g., water).", th: "ตัวทำละลาย: สารที่ทำละลาย (เช่น น้ำ)" },
+                    { en: "Solution: The final mixture (e.g., salt water).", th: "สารละลาย: ส่วนผสมสุดท้าย (เช่น น้ำเกลือ)" }
+                ],
+                diagram: "🧂 + 💧 = 🧪"
+            },
+            // Slide 13
+            {
+                heading: { en: "Perfectly Balanced", th: "สมดุลอย่างสมบูรณ์แบบ" },
+                subheading: { en: "Isotonic Solution", th: "สารละลายไอโซโทนิก" },
+                points: [
+                    { en: "Solute concentration is the SAME inside and outside the cell.", th: "ความเข้มข้นของตัวถูกละลายเท่ากันทั้งภายในและภายนอกเซลล์" },
+                    { en: "Water moves in and out at an equal rate.", th: "น้ำเคลื่อนที่เข้าและออกในอัตราที่เท่ากัน" },
+                    { en: "The cell's size and shape do not change.", th: "ขนาดและรูปร่างของเซลล์ไม่เปลี่ยนแปลง" }
+                ],
+                diagram: "😊↔️"
+            },
+            // Slide 14
+            {
+                heading: { en: "Water Rushes In!", th: "น้ำไหลเข้า!" },
+                subheading: { en: "Hypotonic Solution", th: "สารละลายไฮโปโทนิก" },
+                points: [
+                    { en: "LOWER solute concentration outside the cell.", th: "ความเข้มข้นของตัวถูกละลายภายนอกเซลล์ต่ำกว่า" },
+                    { en: "Water moves INTO the cell.", th: "น้ำเคลื่อนที่เข้าสู่เซลล์" },
+                    { en: "Animal cells swell and may burst! Plant cells become firm.", th: "เซลล์สัตว์บวมและอาจแตก! เซลล์พืชจะเต่งตึง" }
+                ],
+                diagram: "🎈💥"
+            },
+            // Slide 15
+            {
+                heading: { en: "Water Rushes Out!", th: "น้ำไหลออก!" },
+                subheading: { en: "Hypertonic Solution", th: "สารละลายไฮเปอร์โทนิก" },
+                points: [
+                    { en: "HIGHER solute concentration outside the cell.", th: "ความเข้มข้นของตัวถูกละลายภายนอกเซลล์สูงกว่า" },
+                    { en: "Water moves OUT of the cell.", th: "น้ำเคลื่อนที่ออกจากเซลล์" },
+                    { en: "Both animal and plant cells shrink and shrivel.", th: "ทั้งเซลล์สัตว์และเซลล์พืชจะเหี่ยวและหดตัว" }
+                ],
+                diagram: "🐌쪼그라들다"
+            },
+            // Slide 16
+            {
+                heading: { en: "A Plant's Drink", th: "เครื่องดื่มของพืช" },
+                subheading: { en: "Osmosis in Plant Cells", th: "ออสโมซิสในเซลล์พืช" },
+                points: [
+                    { en: "Roots absorb water from soil via osmosis.", th: "รากดูดซับน้ำจากดินผ่านออสโมซิส" },
+                    { en: "The strong cell wall prevents the cell from bursting.", th: "ผนังเซลล์ที่แข็งแรงช่วยป้องกันไม่ให้เซลล์แตก" },
+                    { en: "This pressure (turgor) helps keep plants upright.", th: "แรงดันนี้ (แรงดันเต่ง) ช่วยให้พืชตั้งตรงได้" }
+                ],
+                diagram: "💧➡️🌱🌳"
+            },
+            // Slide 17
+            {
+                heading: { en: "An Animal's Balance", th: "ความสมดุลของสัตว์" },
+                subheading: { en: "Osmosis in Animal Cells", th: "ออสโมซิสในเซลล์สัตว์" },
+                points: [
+                    { en: "Animal cells have no cell wall for protection.", th: "เซลล์สัตว์ไม่มีผนังเซลล์เพื่อป้องกัน" },
+                    { en: "They need to be in an isotonic environment to be healthy.", th: "พวกมันต้องอยู่ในสภาพแวดล้อมที่เป็นไอโซโทนิกเพื่อให้มีสุขภาพดี" },
+                    { en: "This is why hospital IV drips are isotonic.", th: "นี่คือเหตุผลที่น้ำเกลือในโรงพยาบาลเป็นไอโซโทนิก" }
+                ],
+                diagram: "🐾🩸🏥"
+            },
+            // Slide 18
+            {
+                heading: { en: "Bath Time Mystery", th: "ปริศนาเวลาอาบน้ำ" },
+                subheading: { en: "Why do fingers wrinkle?", th: "ทำไมนิ้วถึงเหี่ยว?" },
+                points: [
+                    { en: "Bath water is hypotonic compared to your skin cells.", th: "น้ำในอ่างเป็นไฮโปโทนิกเมื่อเทียบกับเซลล์ผิวของคุณ" },
+                    { en: "Water enters the top layers of your skin by osmosis.", th: "น้ำเข้าสู่ชั้นบนสุดของผิวหนังโดยออสโมซิส" },
+                    { en: "This causes the skin to swell up and look wrinkly.", th: "สิ่งนี้ทำให้ผิวหนังบวมและดูเหี่ยวย่น" }
+                ],
+                diagram: "🖐️🛁➡️쭈글쭈글"
+            },
+            // Slide 19
+            {
+                heading: { en: "The Key Difference", th: "ความแตกต่างที่สำคัญ" },
+                subheading: { en: "Diffusion vs. Osmosis", th: "การแพร่ vs. ออสโมซิส" },
+                points: [
+                    { en: "Diffusion: Movement of ANY substance.", th: "การแพร่: การเคลื่อนที่ของสารใดๆ" },
+                    { en: "Osmosis: Movement of only WATER.", th: "ออสโมซิส: การเคลื่อนที่ของน้ำเท่านั้น" },
+                    { en: "Osmosis is just a special, specific type of diffusion!", th: "ออสโมซิสเป็นเพียงการแพร่ชนิดพิเศษและเฉพาะเจาะจง!" }
+                ],
+                diagram: "🔄🎯"
+            },
+            // Slide 20
+            {
+                heading: { en: "Ready for Action?", th: "พร้อมสำหรับปฏิบัติการหรือยัง?" },
+                subheading: { en: "Let's Move On!", th: "ไปต่อกันเลย!" },
+                points: [
+                    { en: "You've mastered the theory!", th: "คุณเชี่ยวชาญทฤษฎีแล้ว!" },
+                    { en: "Now, let's see these ideas in action.", th: "ตอนนี้มาดูแนวคิดเหล่านี้ในการปฏิบัติจริงกัน" },
+                    { en: "Click 'Next' for the interactive simulation!", th: "คลิก 'ถัดไป' เพื่อเข้าสู่การจำลองแบบอินเทอร์แอคทีฟ!" }
+                ],
+                diagram: "🎉 ➡️"
+            }
+        ];
+
+        content.quiz = {
+            knowledge: [
+                { q: { en: "What is the main function of the cell membrane?", th: "หน้าที่หลักของเยื่อหุ้มเซลล์คืออะไร?" }, o: [{ en: "To produce energy", th: "ผลิตพลังงาน" }, { en: "To control what enters and leaves the cell", th: "ควบคุมสิ่งที่เข้าและออกจากเซลล์" }, { en: "To store genetic information", th: "เก็บข้อมูลทางพันธุกรรม" }, { en: "To give the cell a rigid shape", th: "ทำให้เซลล์มีรูปร่างแข็ง" }], a: 1 },
+                { q: { en: "Which term describes the movement of substances from high to low concentration without energy?", th: "คำใดที่อธิบายการเคลื่อนที่ของสารจากความเข้มข้นสูงไปต่ำโดยไม่ใช้พลังงาน?" }, o: [{ en: "Active Transport", th: "การขนส่งแบบแอคทีฟ" }, { en: "Endocytosis", th: "เอนโดไซโทซิส" }, { en: "Passive Transport", th: "การขนส่งแบบพาสซีฟ" }, { en: "Photosynthesis", th: "การสังเคราะห์ด้วยแสง" }], a: 2 },
+                { q: { en: "Osmosis is the diffusion of which substance?", th: "ออสโมซิสคือการแพร่ของสารใด?" }, o: [{ en: "Oxygen", th: "ออกซิเจน" }, { en: "Salt", th: "เกลือ" }, { en: "Sugar", th: "น้ำตาล" }, { en: "Water", th: "น้ำ" }], a: 3 },
+                { q: { en: "The 'Fluid Mosaic Model' describes the structure of the...", th: "แบบจำลอง 'ฟลูอิดโมเสก' อธิบายโครงสร้างของ..." }, o: [{ en: "Nucleus", th: "นิวเคลียส" }, { en: "Cell Wall", th: "ผนังเซลล์" }, { en: "Cell Membrane", th: "เยื่อหุ้มเซลล์" }, { en: "Mitochondria", th: "ไมโทคอนเดรีย" }], a: 2 },
+                { q: { en: "What are the two main components of the phospholipid bilayer?", th: "ส่วนประกอบหลักสองอย่างของฟอสโฟลิพิดไบเลเยอร์คืออะไร?" }, o: [{ en: "Hydrophilic heads and hydrophobic tails", th: "ส่วนหัวที่ชอบน้ำและส่วนหางที่ไม่ชอบน้ำ" }, { en: "Proteins and carbohydrates", th: "โปรตีนและคาร์โบไฮเดรต" }, { en: "Nucleic acids and lipids", th: "กรดนิวคลีอิกและลิพิด" }, { en: "Sugars and starches", th: "น้ำตาลและแป้ง" }], a: 0 }
+            ],
+            true_false: [
+                { q: { en: "Plant cells will burst if placed in a hypotonic solution.", th: "เซลล์พืชจะแตกเมื่ออยู่ในสารละลายไฮโปโทนิก" }, a: false },
+                { q: { en: "Diffusion requires the cell to use energy (ATP).", th: "การแพร่ต้องใช้พลังงานจากเซลล์ (ATP)" }, a: false },
+                { q: { en: "A semi-permeable membrane allows all substances to pass through.", th: "เยื่อเลือกผ่านยอมให้สารทุกชนิดผ่านได้" }, a: false },
+                { q: { en: "In a hypertonic solution, a cell will shrink because water moves out.", th: "ในสารละลายไฮเปอร์โทนิก เซลล์จะเหี่ยวเพราะน้ำเคลื่อนที่ออก" }, a: true },
+                { q: { en: "Osmosis is a type of active transport.", th: "ออสโมซิสเป็นการขนส่งแบบแอคทีฟชนิดหนึ่ง" }, a: false }
+            ],
+            matching: {
+                title: { en: "Match the term with its correct definition.", th: "จับคู่คำศัพท์กับคำจำกัดความที่ถูกต้อง" },
+                terms: [
+                    { en: "Diffusion", th: "การแพร่" },
+                    { en: "Osmosis", th: "ออสโมซิส" },
+                    { en: "Isotonic", th: "ไอโซโทนิก" },
+                    { en: "Hypotonic", th: "ไฮโปโทนิก" },
+                    { en: "Hypertonic", th: "ไฮเปอร์โทนิก" }
+                ],
+                definitions: [
+                    { en: "Movement of water across a membrane.", th: "การเคลื่อนที่ของน้ำผ่านเยื่อหุ้มเซลล์" },
+                    { en: "Solution where a cell shrinks.", th: "สารละลายที่ทำให้เซลล์เหี่ยว" },
+                    { en: "Movement of any substance from high to low concentration.", th: "การเคลื่อนที่ของสารใดๆ จากความเข้มข้นสูงไปต่ำ" },
+                    { en: "Solution where a cell swells or bursts.", th: "สารละลายที่ทำให้เซลล์บวมหรือแตก" },
+                    { en: "Solution where a cell's size stays the same.", th: "สารละลายที่ขนาดของเซลล์ไม่เปลี่ยนแปลง" }
+                ],
+                correct_pairs: { 0: 2, 1: 0, 2: 4, 3: 3, 4: 1 } // term_index: definition_index
+            },
+            contextual: [
+                 { q: { en: "A freshwater fish is placed in the ocean. What will likely happen to its cells?", th: "ปลาน้ำจืดถูกนำไปปล่อยในมหาสมุทร จะเกิดอะไรขึ้นกับเซลล์ของมัน?" }, o: [{ en: "The cells will swell and burst.", th: "เซลล์จะบวมและแตก" }, { en: "The cells will shrink due to water loss.", th: "เซลล์จะเหี่ยวเนื่องจากการสูญเสียน้ำ" }, { en: "The cells will not change.", th: "เซลล์จะไม่เปลี่ยนแปลง" }, { en: "The cells will start photosynthesis.", th: "เซลล์จะเริ่มการสังเคราะห์ด้วยแสง" }], a: 1 },
+                 { q: { en: "Why is it important for IV drips in hospitals to be isotonic?", th: "ทำไมน้ำเกลือในโรงพยาบาลจึงต้องเป็นไอโซโทนิก?" }, o: [{ en: "To make the blood cells shrink.", th: "เพื่อให้เซลล์เม็ดเลือดเหี่ยว" }, { en: "To prevent damage to blood cells.", th: "เพื่อป้องกันความเสียหายต่อเซลล์เม็ดเลือด" }, { en: "To deliver sugar to the body faster.", th: "เพื่อส่งน้ำตาลเข้าสู่ร่างกายได้เร็วขึ้น" }, { en: "To make the blood cells burst.", th: "เพื่อให้เซลล์เม็ดเลือดแตก" }], a: 1 },
+                 { q: { en: "If you have a container of water divided by a semi-permeable membrane, and you add salt to the right side, which way will the water level change?", th: "หากคุณมีภาชนะบรรจุน้ำที่แบ่งด้วยเยื่อเลือกผ่าน และคุณเติมเกลือลงไปทางด้านขวา ระดับน้ำจะเปลี่ยนแปลงไปทางใด?" }, o: [{ en: "The water level on the right side will rise.", th: "ระดับน้ำทางด้านขวาจะสูงขึ้น" }, { en: "The water level on the left side will rise.", th: "ระดับน้ำทางด้านซ้ายจะสูงขึ้น" }, { en: "The water levels will stay the same.", th: "ระดับน้ำจะเท่าเดิม" }, { en: "The membrane will dissolve.", th: "เยื่อหุ้มจะละลาย" }], a: 0 },
+                 { q: { en: "A plant is looking wilted and droopy. What type of solution would be best to water it with to make it firm (turgid) again?", th: "ต้นไม้ดูเหี่ยวเฉา ควรใช้น้ำชนิดใดรดเพื่อให้มันกลับมาเต่งตึงอีกครั้ง?" }, o: [{ en: "Salt water (hypertonic)", th: "น้ำเกลือ (ไฮเปอร์โทนิก)" }, { en: "Pure water (hypotonic)", th: "น้ำบริสุทธิ์ (ไฮโปโทนิก)" }, { en: "Isotonic solution", th: "สารละลายไอโซโทนิก" }, { en: "Oil", th: "น้ำมัน" }], a: 1 },
+                 { q: { en: "A cell has an internal salt concentration of 1%. It is placed in a solution with a salt concentration of 5%. The net movement of water will be...", th: "เซลล์มีความเข้มข้นของเกลือภายใน 1% ถูกนำไปไว้ในสารละลายที่มีความเข้มข้นของเกลือ 5% การเคลื่อนที่สุทธิของน้ำจะเป็นอย่างไร?" }, o: [{ en: "Into the cell.", th: "เข้าสู่เซลล์" }, { en: "Out of the cell.", th: "ออกจากเซลล์" }, { en: "There will be no net movement.", th: "ไม่มีการเคลื่อนที่สุทธิ" }, { en: "Both in and out at the same rate.", th: "ทั้งเข้าและออกในอัตราเดียวกัน" }], a: 1 }
+            ]
+        };
+
+        content.short_answer = [
+            { q: { en: "Explain the main difference between diffusion and osmosis in your own words.", th: "อธิบายความแตกต่างหลักระหว่างการแพร่และออสโมซิสด้วยคำพูดของคุณเอง" } },
+            { q: { en: "Why is the cell membrane described as 'selectively permeable'?", th: "เหตุใดเยื่อหุ้มเซลล์จึงถูกเรียกว่า 'เยื่อเลือกผ่าน'?" } },
+            { q: { en: "What would happen to a red blood cell if it was placed in pure, distilled water? Explain why.", th: "จะเกิดอะไรขึ้นกับเซลล์เม็ดเลือดแดงหากนำไปไว้ในน้ำกลั่นบริสุทธิ์? อธิบายเหตุผล" } },
+            { q: { en: "Describe two factors that can increase the rate of diffusion.", th: "อธิบายปัจจัยสองอย่างที่สามารถเพิ่มอัตราการแพร่ได้" } },
+            { q: { en: "How does the cell wall of a plant cell help it survive in a hypotonic environment?", th: "ผนังเซลล์ของเซลล์พืชช่วยให้มันอยู่รอดในสภาพแวดล้อมที่เป็นไฮโปโทนิกได้อย่างไร?" } },
+            { q: { en: "Give a real-life example of diffusion that you might experience at home.", th: "ยกตัวอย่างการแพร่ในชีวิตจริงที่คุณอาจเคยพบเจอที่บ้าน" } },
+            { q: { en: "If you want to preserve food by drawing water out of it, what kind of solution (hypertonic, hypotonic, or isotonic) would you use? Explain.", th: "หากคุณต้องการถนอมอาหารโดยการดึงน้ำออกจากอาหาร คุณจะใช้สารละลายชนิดใด (ไฮเปอร์โทนิก, ไฮโปโทนิก, หรือไอโซโทนิก)? อธิบาย" } },
+            { q: { en: "Why can't large molecules like starch pass directly through the cell membrane?", th: "ทำไมโมเลกุลขนาดใหญ่อย่างแป้งจึงไม่สามารถผ่านเยื่อหุ้มเซลล์ได้โดยตรง?" } },
+            { q: { en: "What is the role of proteins embedded in the cell membrane?", th: "โปรตีนที่ฝังอยู่ในเยื่อหุ้มเซลล์มีหน้าที่อะไร?" } },
+            { q: { en: "Explain why drinking seawater is dangerous for humans, using the concept of osmosis.", th: "อธิบายว่าทำไมการดื่มน้ำทะเลจึงเป็นอันตรายต่อมนุษย์ โดยใช้แนวคิดเรื่องออสโมซิส" } }
+        ];
+
+        content.reflection = {
+            title: { en: "Time to Reflect! 🤔", th: "ได้เวลาไตร่ตรอง! 🤔" },
+            prompts: [
+                { en: "What was the most interesting or surprising thing you learned in this unit?", th: "สิ่งที่คุณเรียนรู้ในหน่วยนี้ที่น่าสนใจหรือน่าประหลาดใจที่สุดคืออะไร?" },
+                { en: "Which concept was the most difficult for you to understand? What could help you understand it better?", th: "แนวคิดใดที่คุณเข้าใจยากที่สุด? อะไรจะช่วยให้คุณเข้าใจได้ดีขึ้น?" },
+                { en: "How do the concepts of diffusion and osmosis apply to your everyday life? Give an example.", th: "แนวคิดเรื่องการแพร่และออสโมซิสเกี่ยวข้องกับชีวิตประจำวันของคุณอย่างไร? ยกตัวอย่าง" }
+            ]
+        };
+
+
+        // --- RENDERING FUNCTIONS ---
+
+        function render() {
+            const section = content.sections[currentSectionIndex];
+            switch (section.type) {
+                case 'presentation':
+                    renderPresentation();
+                    break;
+                case 'simulation':
+                    renderSimulation();
+                    break;
+                case 'quiz':
+                    renderQuiz();
+                    break;
+                case 'short_answer':
+                    renderShortAnswer();
+                    break;
+                case 'reflection':
+                    renderReflection();
+                    break;
+                case 'report':
+                    renderReport();
+                    break;
+            }
+            updateNavigation();
+            applyLanguage();
+        }
+
+        function renderPresentation() {
+            const slide = content.presentation[currentSlideIndex];
+            const pointsHTML = slide.points.map(point => `<li class="mb-2" data-en="${point.en}" data-th="${point.th}">${point[language]}</li>`).join('');
+
+            mainContent.innerHTML = `
+                <div class="p-4 slide-content">
+                    <h2 class="text-3xl font-bold text-blue-700" data-en="${slide.heading.en}" data-th="${slide.heading.th}">${slide.heading[language]}</h2>
+                    <p class="text-xl font-semibold text-gray-600 mb-6" data-en="${slide.subheading.en}" data-th="${slide.subheading.th}">${slide.subheading[language]}</p>
+                    <div class="flex flex-col md:flex-row gap-8 h-full">
+                        <div class="md:w-1/2 text-lg">
+                            <ul class="list-disc list-inside space-y-3">
+                                ${pointsHTML}
+                            </ul>
+                        </div>
+                        <div class="md:w-1/2 flex justify-center items-center bg-gray-100 rounded-lg p-6 min-h-[200px]">
+                            <div class="text-7xl md:text-8xl text-center leading-tight">${slide.diagram}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderSimulation() {
+            mainContent.innerHTML = `
+                <div class="text-center p-4">
+                    <h2 class="text-3xl font-bold mb-4" data-en="Osmosis Simulation" data-th="การจำลองออสโมซิส">Osmosis Simulation</h2>
+                    <p class="mb-4" data-en="Place the cell in different solutions to see what happens!" data-th="วางเซลล์ในสารละลายต่างๆ เพื่อดูว่าจะเกิดอะไรขึ้น!">Place the cell in different solutions to see what happens!</p>
+                    <div class="flex justify-center gap-4 mb-4">
+                        <button onclick="startSimulation('hypotonic')" class="btn bg-blue-500 text-white p-2 rounded" data-en="Hypotonic (Pure Water)" data-th="ไฮโปโทนิก (น้ำบริสุทธิ์)">Hypotonic (Pure Water)</button>
+                        <button onclick="startSimulation('isotonic')" class="btn bg-green-500 text-white p-2 rounded" data-en="Isotonic (Balanced)" data-th="ไอโซโทนิก (สมดุล)">Isotonic (Balanced)</button>
+                        <button onclick="startSimulation('hypertonic')" class="btn bg-red-500 text-white p-2 rounded" data-en="Hypertonic (Salt Water)" data-th="ไฮเปอร์โทนิก (น้ำเค็ม)">Hypertonic (Salt Water)</button>
+                    </div>
+                    <div class="flex flex-col md:flex-row justify-around items-center gap-4">
+                        <!-- Animal Cell -->
+                        <div>
+                            <h3 class="font-bold text-xl mb-2" data-en="Animal Cell" data-th="เซลล์สัตว์">Animal Cell</h3>
+                            <div class="relative w-48 h-48 bg-gray-200 rounded-lg flex justify-center items-center">
+                                <div id="animal-cell" class="w-32 h-32 bg-red-400 rounded-full border-4 border-red-600 transition-transform duration-1000"></div>
+                                <div id="animal-cell-arrows" class="absolute inset-0"></div>
+                            </div>
+                            <p id="animal-cell-status" class="mt-2 font-semibold"></p>
+                        </div>
+                        <!-- Plant Cell -->
+                        <div>
+                            <h3 class="font-bold text-xl mb-2" data-en="Plant Cell" data-th="เซลล์พืช">Plant Cell</h3>
+                            <div class="relative w-48 h-48 bg-green-200 rounded-lg border-8 border-green-800 flex justify-center items-center">
+                                <div id="plant-cell" class="w-40 h-40 bg-green-400 rounded-md transition-all duration-1000"></div>
+                                 <div id="plant-cell-arrows" class="absolute inset-0"></div>
+                            </div>
+                             <p id="plant-cell-status" class="mt-2 font-semibold"></p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        let currentQuizPage = 0;
+        const questionsPerPage = 5;
+
+        function renderQuiz() {
+            let html = `<h2 class="text-3xl font-bold mb-4 text-center" data-en="Pop Quiz!" data-th="แบบทดสอบ!">Pop Quiz!</h2>`;
+            
+            const quizSections = [
+                { type: 'knowledge', data: content.quiz.knowledge, title: {en: 'Knowledge Check', th: 'ตรวจสอบความรู้'} },
+                { type: 'true_false', data: content.quiz.true_false, title: {en: 'True or False', th: 'จริงหรือเท็จ'} },
+                { type: 'matching', data: content.quiz.matching, title: {en: 'Matching', th: 'จับคู่'} },
+                { type: 'contextual', data: content.quiz.contextual, title: {en: 'Contextual Questions', th: 'คำถามตามบริบท'} }
+            ];
+
+            const sectionIndex = Math.floor(currentQuizPage / 1); // Each section is one page in this design
+            
+            if (sectionIndex < 2) { // Knowledge & True/False
+                const section = quizSections[sectionIndex];
+                const qStartIndex = (sectionIndex * 5);
+                html += `<h3 class="text-xl font-semibold mb-4" data-en="${section.title.en}" data-th="${section.title.th}">${section.title[language]}</h3>`;
+                section.data.forEach((q, index) => {
+                    const questionNumber = qStartIndex + index + 1;
+                    html += `<div class="mb-6 p-4 border rounded-lg bg-gray-50">`;
+                    html += `<p class="font-semibold mb-2" data-en="Q${questionNumber}: ${q.q.en}" data-th="ข้อ ${questionNumber}: ${q.q.th}">Q${questionNumber}: ${q.q[language]}</p>`;
+                    if (section.type === 'knowledge') {
+                        q.o.forEach((opt, i) => {
+                            const isChecked = userAnswers.quiz[questionNumber] === i;
+                            html += `<label class="block my-1"><input type="radio" name="q${questionNumber}" value="${i}" onchange="saveQuizAnswer(${questionNumber}, ${i})" ${isChecked ? 'checked' : ''}> <span data-en="${opt.en}" data-th="${opt.th}">${opt[language]}</span></label>`;
+                        });
+                    } else { // True/False
+                        const isTrueChecked = userAnswers.quiz[questionNumber] === true;
+                        const isFalseChecked = userAnswers.quiz[questionNumber] === false;
+                        html += `<label class="mr-4"><input type="radio" name="q${questionNumber}" value="true" onchange="saveQuizAnswer(${questionNumber}, true)" ${isTrueChecked ? 'checked' : ''}> <span data-en="True" data-th="จริง">True</span></label>`;
+                        html += `<label><input type="radio" name="q${questionNumber}" value="false" onchange="saveQuizAnswer(${questionNumber}, false)" ${isFalseChecked ? 'checked' : ''}> <span data-en="False" data-th="เท็จ">False</span></label>`;
+                    }
+                    html += `</div>`;
+                });
+            } else if (sectionIndex === 2) { // Matching
+                const matchingData = content.quiz.matching;
+                const questionNumberStart = 11;
+                html += `<h3 class="text-xl font-semibold mb-4" data-en="${matchingData.title.en}" data-th="${matchingData.title.th}">${matchingData.title[language]}</h3>`;
+                html += `<div class="flex flex-col md:flex-row gap-8">`;
+                // Terms Column
+                html += `<div class="flex-1"><ul>`;
+                matchingData.terms.forEach((term, i) => {
+                    const questionNumber = questionNumberStart + i;
+                    html += `<li class="mb-2 p-2 border rounded bg-blue-100 flex items-center justify-between">
+                                <span data-en="${term.en}" data-th="${term.th}">${term[language]}</span>
+                                <select class="border rounded p-1" onchange="saveQuizAnswer(${questionNumber}, this.value)">
+                                    <option value="-1" data-en="Select" data-th="เลือก">Select</option>
+                                    ${matchingData.definitions.map((_, j) => `<option value="${j}" ${userAnswers.quiz[questionNumber] == j ? 'selected' : ''}>${String.fromCharCode(65 + j)}</option>`).join('')}
+                                </select>
+                             </li>`;
+                });
+                html += `</ul></div>`;
+                // Definitions Column
+                html += `<div class="flex-1"><ul>`;
+                matchingData.definitions.forEach((def, i) => {
+                    html += `<li class="mb-2 p-2 border rounded bg-green-100"><strong class="mr-2">${String.fromCharCode(65 + i)}.</strong> <span data-en="${def.en}" data-th="${def.th}">${def[language]}</span></li>`;
+                });
+                html += `</ul></div>`;
+                html += `</div>`;
+
+            } else if (sectionIndex === 3) { // Contextual
+                const section = quizSections[sectionIndex];
+                const qStartIndex = 15;
+                 html += `<h3 class="text-xl font-semibold mb-4" data-en="${section.title.en}" data-th="${section.title.th}">${section.title[language]}</h3>`;
+                section.data.forEach((q, index) => {
+                    const questionNumber = qStartIndex + index + 1;
+                    html += `<div class="mb-6 p-4 border rounded-lg bg-gray-50">`;
+                    html += `<p class="font-semibold mb-2" data-en="Q${questionNumber}: ${q.q.en}" data-th="ข้อ ${questionNumber}: ${q.q.th}">Q${questionNumber}: ${q.q[language]}</p>`;
+                    q.o.forEach((opt, i) => {
+                         const isChecked = userAnswers.quiz[questionNumber] === i;
+                        html += `<label class="block my-1"><input type="radio" name="q${questionNumber}" value="${i}" onchange="saveQuizAnswer(${questionNumber}, ${i})" ${isChecked ? 'checked' : ''}> <span data-en="${opt.en}" data-th="${opt.th}">${opt[language]}</span></label>`;
+                    });
+                     html += `</div>`;
+                });
+            }
+
+            mainContent.innerHTML = html;
+        }
+
+        function renderShortAnswer() {
+            let html = `<h2 class="text-3xl font-bold mb-4 text-center" data-en="Short Answer Questions" data-th="คำถามอัตนัย">Short Answer Questions</h2>`;
+            html += `<p class="text-center mb-6" data-en="Please answer the following questions in your own words." data-th="โปรดตอบคำถามต่อไปนี้ด้วยคำพูดของคุณเอง"></p>`;
+            content.short_answer.forEach((q, index) => {
+                const questionNumber = index + 1;
+                const savedAnswer = userAnswers.short[questionNumber] || '';
+                html += `
+                    <div class="mb-6">
+                        <label class="font-semibold" data-en="Q${questionNumber}: ${q.q.en}" data-th="ข้อ ${questionNumber}: ${q.q.th}">Q${questionNumber}: ${q.q[language]}</label>
+                        <textarea class="w-full border rounded p-2 mt-2" rows="3" oninput="saveShortAnswer(${questionNumber}, this.value)">${savedAnswer}</textarea>
+                    </div>
+                `;
+            });
+            mainContent.innerHTML = html;
+        }
+
+        function renderReflection() {
+            const reflection = content.reflection;
+            let html = `<h2 class="text-3xl font-bold mb-4 text-center" data-en="${reflection.title.en}" data-th="${reflection.title.th}">${reflection.title[language]}</h2>`;
+            reflection.prompts.forEach((prompt, index) => {
+                html += `
+                    <div class="mb-6">
+                        <label class="font-semibold" data-en="${prompt.en}" data-th="${prompt.th}">${prompt[language]}</label>
+                        <textarea class="w-full border rounded p-2 mt-2" rows="4"></textarea>
+                    </div>
+                `;
+            });
+            mainContent.innerHTML = html;
+        }
+        
+        function renderReport() {
+            calculateScore();
+            const {strengths, weaknesses, improvements, guideline} = generateFeedback();
+
+            mainContent.innerHTML = `
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold mb-2" data-en="Your Results!" data-th="ผลลัพธ์ของคุณ!">Your Results!</h2>
+                    <p class="text-5xl font-bold text-blue-600 mb-4">${quizScore} / 20</p>
+                    <p class="text-lg mb-6" data-en="You have completed the quiz. See your detailed report below." data-th="คุณทำแบบทดสอบเสร็จแล้ว ดูรายงานโดยละเอียดด้านล่าง">You have completed the quiz. See your detailed report below.</p>
+                    <button id="view-report-btn" class="btn bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg text-lg" data-en="View Detailed Report" data-th="ดูรายงานโดยละเอียด">View Detailed Report</button>
+                </div>
+            `;
+            
+            document.getElementById('view-report-btn').addEventListener('click', () => {
+                const reportContent = document.getElementById('reportContent');
+                reportContent.innerHTML = `
+                    <div id="report-to-print">
+                        <h3 class="text-xl font-bold mb-2" data-en="Student Details" data-th="ข้อมูลนักเรียน">Student Details</h3>
+                        <p><strong>Name:</strong> ${document.getElementById('studentName').value || 'N/A'}</p>
+                        <p><strong>Number:</strong> ${document.getElementById('studentNumber').value || 'N/A'}</p>
+                        <p><strong>Grade:</strong> ${document.getElementById('studentGrade').value || 'N/A'}</p>
+                        <hr class="my-4">
+                        <h3 class="text-xl font-bold mb-2" data-en="Quiz Score" data-th="คะแนนแบบทดสอบ">Quiz Score</h3>
+                        <p class="text-2xl font-bold">${quizScore} / 20</p>
+                        <hr class="my-4">
+                        <h3 class="text-xl font-bold mb-2" data-en="Strengths 💪" data-th="จุดแข็ง 💪">Strengths 💪</h3>
+                        <p>${strengths[language]}</p>
+                        <hr class="my-4">
+                        <h3 class="text-xl font-bold mb-2" data-en="Weaknesses 🧐" data-th="จุดอ่อน 🧐">Weaknesses 🧐</h3>
+                        <p>${weaknesses[language]}</p>
+                        <hr class="my-4">
+                        <h3 class="text-xl font-bold mb-2" data-en="Areas for Improvement 📈" data-th="ส่วนที่ต้องปรับปรุง 📈">Areas for Improvement 📈</h3>
+                        <p>${improvements[language]}</p>
+                        <hr class="my-4">
+                        <h3 class="text-xl font-bold mb-2" data-en="Customized Study Guideline 📚" data-th="แนวทางการเรียนรู้ที่ปรับให้เหมาะสม 📚">Customized Study Guideline 📚</h3>
+                        <p>${guideline[language]}</p>
+                    </div>
+                `;
+                reportModal.style.display = 'flex';
+            });
+        }
+
+
+        // --- LOGIC & EVENT HANDLERS ---
+
+        function updateNavigation() {
+            const section = content.sections[currentSectionIndex];
+            prevBtn.disabled = (currentSectionIndex === 0 && (section.type !== 'presentation' || currentSlideIndex === 0)) && (section.type !== 'quiz' || currentQuizPage === 0);
+            nextBtn.disabled = (currentSectionIndex === content.sections.length - 1) && (section.type !== 'presentation' || currentSlideIndex === content.presentation.length - 1) && (section.type !== 'quiz' || currentQuizPage === 3);
+
+            prevBtn.classList.toggle('opacity-50', prevBtn.disabled);
+            nextBtn.classList.toggle('opacity-50', nextBtn.disabled);
+            
+            if(section.type === 'presentation') {
+                pageIndicator.textContent = `Slide ${currentSlideIndex + 1} / ${content.presentation.length}`;
+            } else if (section.type === 'quiz') {
+                pageIndicator.textContent = `Quiz Page ${currentQuizPage + 1} / 4`;
+            } else {
+                pageIndicator.textContent = `${section.title[language]}`;
+            }
+        }
+
+        function navigate(direction) {
+            const section = content.sections[currentSectionIndex];
+
+            if (section.type === 'presentation') {
+                currentSlideIndex += direction;
+                if (currentSlideIndex < 0) {
+                    currentSectionIndex--;
+                    currentSlideIndex = 0;
+                } else if (currentSlideIndex >= content.presentation.length) {
+                    currentSectionIndex++;
+                    currentSlideIndex = content.presentation.length - 1; // stay on last slide if going back
+                }
+            } else if (section.type === 'quiz') {
+                currentQuizPage += direction;
+                if (currentQuizPage < 0) {
+                    currentSectionIndex--;
+                    currentQuizPage = 0;
+                } else if (currentQuizPage > 3) {
+                    currentSectionIndex++;
+                    currentQuizPage = 3;
+                }
+            } else {
+                currentSectionIndex += direction;
+            }
+            
+            // Boundary checks
+            if (currentSectionIndex < 0) currentSectionIndex = 0;
+            if (currentSectionIndex >= content.sections.length) currentSectionIndex = content.sections.length - 1;
+
+            render();
+        }
+
+        function applyLanguage() {
+            document.body.classList.toggle('font-thai', language === 'th');
+            document.querySelectorAll('[data-en]').forEach(el => {
+                el.innerHTML = el.dataset[language];
+            });
+        }
+        
+        function startSimulation(type) {
+            const animalCell = document.getElementById('animal-cell');
+            const plantCell = document.getElementById('plant-cell');
+            const animalStatus = document.getElementById('animal-cell-status');
+            const plantStatus = document.getElementById('plant-cell-status');
+            const animalArrows = document.getElementById('animal-cell-arrows');
+            const plantArrows = document.getElementById('plant-cell-arrows');
+
+            // Reset styles
+            animalCell.style.transform = 'scale(1)';
+            plantCell.style.width = '160px';
+            plantCell.style.height = '160px';
+            animalArrows.innerHTML = '';
+            plantArrows.innerHTML = '';
+
+            const arrowIn = '<div class="absolute text-3xl animate-ping text-blue-500">➔</div>';
+            const arrowOut = '<div class="absolute text-3xl animate-ping text-red-500">➔</div>';
+
+            if (type === 'hypotonic') {
+                animalCell.style.transform = 'scale(1.5)';
+                plantCell.style.width = '170px';
+                plantCell.style.height = '170px';
+                animalStatus.textContent = language === 'en' ? 'Swells and bursts! (Lysis)' : 'บวมและแตก! (ไลซิส)';
+                plantStatus.textContent = language === 'en' ? 'Becomes firm (Turgid)' : 'เต่ง (Turgid)';
+                animalArrows.innerHTML = `<div class="absolute text-3xl text-blue-500" style="top: 40%; left: -10%;">➔</div><div class="absolute text-3xl text-blue-500" style="top: 40%; right: -10%; transform: scaleX(-1);">➔</div>`;
+                plantArrows.innerHTML = `<div class="absolute text-3xl text-blue-500" style="top: 40%; left: -10%;">➔</div><div class="absolute text-3xl text-blue-500" style="top: 40%; right: -10%; transform: scaleX(-1);">➔</div>`;
+            } else if (type === 'isotonic') {
+                animalStatus.textContent = language === 'en' ? 'Normal' : 'ปกติ';
+                plantStatus.textContent = language === 'en' ? 'Normal (Flaccid)' : 'ปกติ (เหี่ยว)';
+                animalArrows.innerHTML = `<div class="absolute text-3xl text-blue-500" style="top: 20%; left: -10%;">➔</div><div class="absolute text-3xl text-red-500" style="top: 60%; left: -10%; transform: scaleX(-1);">➔</div>`;
+                plantArrows.innerHTML = `<div class="absolute text-3xl text-blue-500" style="top: 20%; left: -10%;">➔</div><div class="absolute text-3xl text-red-500" style="top: 60%; left: -10%; transform: scaleX(-1);">➔</div>`;
+            } else if (type === 'hypertonic') {
+                animalCell.style.transform = 'scale(0.6)';
+                plantCell.style.width = '120px';
+                plantCell.style.height = '120px';
+                animalStatus.textContent = language === 'en' ? 'Shrinks! (Crenation)' : 'เหี่ยว! (ครีเนชัน)';
+                plantStatus.textContent = language === 'en' ? 'Shrinks (Plasmolysis)' : 'เหี่ยว (พลาสโมไลซิส)';
+                animalArrows.innerHTML = `<div class="absolute text-3xl text-red-500" style="top: 40%; left: 100%; transform: scaleX(-1);">➔</div><div class="absolute text-3xl text-red-500" style="top: 40%; right: 100%;">➔</div>`;
+                plantArrows.innerHTML = `<div class="absolute text-3xl text-red-500" style="top: 40%; left: 100%; transform: scaleX(-1);">➔</div><div class="absolute text-3xl text-red-500" style="top: 40%; right: 100%;">➔</div>`;
+            }
+        }
+
+        function saveQuizAnswer(qNum, answer) {
+            userAnswers.quiz[qNum] = answer;
+        }
+
+        function saveShortAnswer(qNum, answer) {
+            userAnswers.short[qNum] = answer;
+        }
+
+        function calculateScore() {
+            quizScore = 0;
+            // Knowledge (Q1-5)
+            content.quiz.knowledge.forEach((q, i) => {
+                if (userAnswers.quiz[i + 1] === q.a) quizScore++;
+            });
+            // True/False (Q6-10)
+            content.quiz.true_false.forEach((q, i) => {
+                if (userAnswers.quiz[i + 6] === q.a) quizScore++;
+            });
+            // Matching (Q11-15)
+            const matchingPairs = content.quiz.matching.correct_pairs;
+            for (let i = 0; i < 5; i++) {
+                const qNum = 11 + i;
+                const termIndex = i;
+                const correctDefIndex = matchingPairs[termIndex];
+                if (parseInt(userAnswers.quiz[qNum]) === correctDefIndex) {
+                    quizScore++;
+                }
+            }
+            // Contextual (Q16-20)
+            content.quiz.contextual.forEach((q, i) => {
+                if (userAnswers.quiz[i + 16] === q.a) quizScore++;
+            });
+        }
+        
+        function generateFeedback() {
+            let feedback = {
+                strengths: { en: '', th: '' },
+                weaknesses: { en: '', th: '' },
+                improvements: { en: '', th: '' },
+                guideline: { en: '', th: '' }
+            };
+
+            if (quizScore >= 16) {
+                feedback.strengths = { en: "Excellent understanding of core concepts like diffusion, osmosis, and different solution types. You applied the knowledge well in contextual questions.", th: "มีความเข้าใจในแนวคิดหลักเช่น การแพร่ ออสโมซิส และประเภทของสารละลายต่างๆ เป็นอย่างดี สามารถนำความรู้ไปประยุกต์ใช้กับคำถามตามบริบทได้ดี" };
+                feedback.weaknesses = { en: "No significant weaknesses detected. Review any specific questions you missed to solidify your knowledge.", th: "ไม่พบจุดอ่อนที่สำคัญ ทบทวนคำถามข้อที่พลาดไปเพื่อเสริมความรู้ให้แน่นขึ้น" };
+                feedback.improvements = { en: "Challenge yourself by exploring active transport and other membrane functions.", th: "ท้าทายตัวเองโดยการศึกษาเรื่องการขนส่งแบบแอคทีฟและหน้าที่อื่นๆ ของเยื่อหุ้มเซลล์" };
+                feedback.guideline = { en: "Great job! To deepen your understanding, try drawing diagrams of cells in different solutions and explaining the process to a friend.", th: "ทำได้ดีมาก! เพื่อเพิ่มความเข้าใจ ลองวาดแผนภาพเซลล์ในสารละลายต่างๆ และอธิบายกระบวนการให้เพื่อนฟัง" };
+            } else if (quizScore >= 10) {
+                feedback.strengths = { en: "Good grasp of the basic definitions of diffusion and osmosis. You can identify the key components of the cell membrane.", th: "มีความเข้าใจในคำจำกัดความพื้นฐานของการแพร่และออสโมซิส สามารถระบุส่วนประกอบสำคัญของเยื่อหุ้มเซลล์ได้" };
+                feedback.weaknesses = { en: "May have some difficulty applying the concepts of hypotonic and hypertonic solutions, especially in contextual problems.", th: "อาจมีปัญหาในการนำแนวคิดเรื่องสารละลายไฮโปโทนิกและไฮเปอร์โทนิกไปใช้ โดยเฉพาะในโจทย์ปัญหาตามบริบท" };
+                feedback.improvements = { en: "Focus on understanding the *direction* of water movement in osmosis. Remember: water follows the solute (salt/sugar).", th: "เน้นทำความเข้าใจ *ทิศทาง* การเคลื่อนที่ของน้ำในกระบวนการออสโมซิส จำไว้ว่า: น้ำจะเคลื่อนที่ตามตัวถูกละลาย (เกลือ/น้ำตาล)" };
+                feedback.guideline = { en: "You're on the right track! Review slides 13-17 about the different solution types. Use the simulation to visualize the effects on plant and animal cells.", th: "คุณมาถูกทางแล้ว! ทบทวนสไลด์ที่ 13-17 เกี่ยวกับประเภทของสารละลายต่างๆ ใช้การจำลองเพื่อเห็นภาพผลกระทบต่อเซลล์พืชและเซลล์สัตว์" };
+            } else {
+                feedback.strengths = { en: "You have started to learn the basic vocabulary related to cell membranes.", th: "คุณได้เริ่มเรียนรู้คำศัพท์พื้นฐานที่เกี่ยวข้องกับเยื่อหุ้มเซลล์แล้ว" };
+                feedback.weaknesses = { en: "There are gaps in understanding the fundamental differences between diffusion and osmosis, and how cells react to different environments.", th: "ยังมีความเข้าใจคลาดเคลื่อนในความแตกต่างพื้นฐานระหว่างการแพร่และออสโมซิส และการตอบสนองของเซลล์ต่อสภาพแวดล้อมต่างๆ" };
+                feedback.improvements = { en: "It's crucial to first master the definitions. What is diffusion? What is osmosis? What makes them different?", th: "สิ่งสำคัญคือต้องทำความเข้าใจคำจำกัดความให้แม่นยำก่อน การแพร่คืออะไร? ออสโมซิสคืออะไร? อะไรทำให้ทั้งสองอย่างแตกต่างกัน?" };
+                feedback.guideline = { en: "Let's build a strong foundation. Go through the presentation (slides 1-20) again carefully. Pay close attention to the definitions on slides 8 and 11. Don't hesitate to ask your teacher for help on specific points.", th: "มาสร้างพื้นฐานที่แข็งแกร่งกันเถอะ กลับไปทบทวนการนำเสนอ (สไลด์ 1-20) อีกครั้งอย่างละเอียด ให้ความสนใจเป็นพิเศษกับคำจำกัดความในสไลด์ที่ 8 และ 11 อย่าลังเลที่จะขอความช่วยเหลือจากคุณครูในประเด็นที่ไม่เข้าใจ" };
+            }
+            return feedback;
+        }
+
+        function downloadAsDoc() {
+            const content = document.getElementById('report-to-print').innerText;
+            const studentName = document.getElementById('studentName').value || 'student';
+            const blob = new Blob([content], { type: 'application/msword' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Grading_Report_${studentName}.doc`;
+            link.click();
+        }
+
+        function downloadAsSheet() {
+            const score = quizScore;
+            const studentName = document.getElementById('studentName').value || 'N/A';
+            const studentNumber = document.getElementById('studentNumber').value || 'N/A';
+            const studentGrade = document.getElementById('studentGrade').value || 'N/A';
+            const {strengths, weaknesses, improvements} = generateFeedback();
+            
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Category,Details\r\n";
+            csvContent += `Student Name,${studentName}\r\n`;
+            csvContent += `Student Number,${studentNumber}\r\n`;
+            csvContent += `Grade,${studentGrade}\r\n`;
+            csvContent += `Quiz Score,"${score} / 20"\r\n`;
+            csvContent += `Strengths,"${strengths[language].replace(/"/g, '""')}"\r\n`;
+            csvContent += `Weaknesses,"${weaknesses[language].replace(/"/g, '""')}"\r\n`;
+            csvContent += `Areas for Improvement,"${improvements[language].replace(/"/g, '""')}"\r\n`;
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Grading_Report_${studentName}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // --- INITIALIZATION ---
+        prevBtn.addEventListener('click', () => navigate(-1));
+        nextBtn.addEventListener('click', () => navigate(1));
+        languageToggle.addEventListener('change', (e) => {
+            language = e.target.value;
+            render();
+        });
+        closeModal.addEventListener('click', () => reportModal.style.display = 'none');
+        window.addEventListener('click', (event) => {
+            if (event.target == reportModal) {
+                reportModal.style.display = "none";
+            }
+        });
+        downloadWordBtn.addEventListener('click', downloadAsDoc);
+        downloadSheetBtn.addEventListener('click', downloadAsSheet);
+
+        render(); // Initial render
+    </script>
+</body>
+</html>
+ 
